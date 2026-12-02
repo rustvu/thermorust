@@ -1,17 +1,12 @@
-//! A simple heat diffusion simulation.
-
 use nannou::{image, prelude::*};
 
-// Size of the grid
 const SIZE_X: usize = 320;
 const SIZE_Y: usize = 240;
-
-// Diffusion constant
 const ALPHA: f64 = 0.25;
 const SOURCE_INTENSITY: f64 = 0.01;
 
-// Image coordinates: (0, 0) is the top left, and y increases downward.
 type Grid = [[f64; SIZE_Y]; SIZE_X];
+
 struct Model {
     source: Box<Grid>, // heat source
     temperature: Box<Grid>,
@@ -35,7 +30,7 @@ fn model(_app: &App) -> Model {
     }
 }
 
-fn update(_app: &App, model: &mut Model, _update: Update) {
+fn update(_app: &App, model: &mut Model) {
     let mut new_temperature = Box::new([[0.0; SIZE_Y]; SIZE_X]);
 
     for x in 1..SIZE_X - 1 {
@@ -52,7 +47,7 @@ fn update(_app: &App, model: &mut Model, _update: Update) {
     model.temperature = new_temperature;
 }
 
-fn view(app: &App, model: &Model, frame: Frame) {
+fn view(app: &App, model: &Model, _window: Entity) {
     let rect = app.window_rect();
     let draw = app.draw();
     draw.background().color(BLACK);
@@ -60,8 +55,9 @@ fn view(app: &App, model: &Model, frame: Frame) {
     let sx = rect.w() / SIZE_X as f32;
     let sy = rect.h() / SIZE_Y as f32;
 
-    for (x, col) in model.temperature.iter().enumerate() {
-        for (y, &temperature) in col.iter().enumerate() {
+    for x in 0..SIZE_X {
+        for y in 0..SIZE_Y {
+            let temperature = model.temperature[x][y];
             let c = colorous::INFERNO.eval_continuous(temperature.clamp(0.0, 1.0));
             draw.rect()
                 .x_y(
@@ -69,13 +65,16 @@ fn view(app: &App, model: &Model, frame: Frame) {
                     rect.top() - sy * (y as f32 + 0.5),
                 )
                 .w_h(sx, sy)
-                .color(rgb8(c.r, c.g, c.b));
+                // .gray(temperature.clamp(0.0, 1.0) as f32);
+                .srgb_u8(c.r, c.g, c.b);
         }
     }
-
-    draw.to_frame(app, &frame).unwrap();
 }
 
 fn main() {
-    nannou::app(model).update(update).simple_window(view).run();
+    nannou::app(model)
+        .update(update)
+        .simple_window(view)
+        .size((SIZE_X * 4) as u32, (SIZE_Y * 4) as u32)
+        .run();
 }
